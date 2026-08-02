@@ -8,10 +8,10 @@
 
 ## 当前状态 (最后更新: 2026-08-02 · by Claude)
 
-- **阶段**:`开发中`(六步流程第④步完成 · PR1 开发与本地自检全绿,准备发 PR)
-- **上一步完成**:PR1(US-1)三个模块开发完成——① 工程骨架(src/banksys config/data + requirements + pyproject + 数据入库 + 首轮测试);② CI/CD(ci.yml/cd.yml/Dockerfile/.dockerignore);③ 最小 streamlit 应用 app.py。本地自检:`ruff format --check`/`ruff check` 通过,`pytest --cov=banksys --cov-fail-under=80` 8 通过、覆盖率 100%。依赖已装入 conda 环境 `envproj`(Python 3.11)。
-- **下一步 (TODO 第一条)**:提交(按模块拆 3 个 commit)→ push feature/1-ci-cd-scaffold → `gh pr create`(closes #1)→ 报 PR 链接与 CI 状态。
-- **阻塞项**:无(等确认门5 → 人工审核合并)。
+- **阶段**:`开发中`(六步流程第⑤步完成 · PR1 已发,CI 全绿,等人工 Review + 合并)
+- **上一步完成**:PR1 三个模块开发 + 本地自检全绿;3 commits 提交并 push `feature/1-ci-cd-scaffold`;创建 **PR #6**(closes #1);CI 全绿(ruff/pytest 覆盖率 100% + docker build 通过)。
+- **下一步 (TODO 第一条)**:人工 Review PR #6 → 由人合并 main → CD 自动部署 → 验证 8888 健康检查(✋确认门6)。
+- **阻塞项**:等人工 Review 与合并(合并是人类的动作,AI 不代按)。
 
 ---
 
@@ -28,7 +28,7 @@
 - [x] ③ PR1 模块二 · CI/CD:ci.yml / cd.yml / Dockerfile / .dockerignore
 - [x] ③ PR1 模块三 · 最小应用:app.py(健康检查可用)
 - [x] ④ 本地 CI 自检:ruff 全过 + pytest 8 通过 / 覆盖率 100%
-- [ ] ⑤ PR1:提交(3 commits)→ push → gh pr create(closes #1)→ 报 PR 链接与 CI 状态
+- [x] ⑤ PR1:提交(3 commits)→ push → PR #6(closes #1)→ CI 全绿(run 30729523810)
 - [ ] ⑥ PR1:人工 Review → 合并 main → CD 部署 → 验证 8888 健康检查
 - [ ] PR2(#3 离线训练):features.py + train.py(含 `--check-auc`)并加入 CI 模型门禁,逐模块汇报
 - [ ] PR3(#2/#4/#5 双页 Web):app.py 数据分析页 + 在线预测页 + 双页导航
@@ -51,6 +51,8 @@
 ## 已知坑 (GOTCHAS)
 
 - Streamlit 健康检查不是 `/health` 而是 `/_stcore/health`(CD 脚本与 docker HEALTHCHECK 均用它)。
+- **CD 故障(进行中)**:PR #6 合并后首次 CD,scp 上传 + 服务器 docker build 成功(镜像导出 DONE),但随后脚本在 `set -e` 下**静默退出 1**,日志中首个 post-build echo 都未出现。本地复现端口逻辑正常。根因待 `set -x` 追踪确认(疑:远端 shell 环境 / docker build 退出码 / 端口检测)。
+- GitHub Actions 标注 Node.js 20 弃用警告(actions/checkout@v4 / setup-python@v5 被强制跑在 Node 24):不阻塞,但后续可升级 action 大版本(技术债)。
 - Windows 控制台中文输出偶发 `UnicodeEncodeError('gbk')`:避免打印非 ASCII 装饰符号,或设 `PYTHONIOENCODING=utf-8`(见 05 第 7 节)。
 - conda 建环境可能报 `CondaToSNonInteractiveError`:先对 main/r/msys2 三个渠道各执行 `conda tos accept`(见 05 第 6 节)。
 
@@ -63,7 +65,7 @@
 - [x] ② 首条 feature 分支已开(feature/1-ci-cd-scaffold)
 - [x] ③ PR1 工程骨架 + CI/CD + 最小应用完成
 - [x] ④ 本地 CI 自检全绿(ruff + pytest 覆盖率 100%)
-- [ ] ⑤ PR1 已发,CI 通过
+- [x] ⑤ PR1 已发(#6),CI 通过(格式/lint/测试/覆盖率 + docker build)
 - [ ] ⑥ PR1 合并 main,CD 部署成功,8888 端口可访问
 - [ ] PR2(#3)训练/评估模块完成
 - [ ] PR3(#2/#4/#5)双页应用完成

@@ -3,6 +3,7 @@ name: CD
 on:
   push:
     branches: [main]
+  workflow_dispatch:
 
 jobs:
   deploy:
@@ -29,11 +30,17 @@ jobs:
           script_stop: true
           script: |
             set -e
-            cd /opt/banksys_sy_zjj
+            set -x
 
-            # 构建镜像(国内服务器使用清华源加速)
-            docker build --build-arg PIP_INDEX_URL=https://pypi.tuna.tsinghua.edu.cn/simple -t banksys_sy_zjj:latest .
+            echo "== STAGE: sync-dir =="
+            cd /opt/banksys_sy_zjj || { echo "CD_FAIL: 部署目录不存在"; exit 1; }
 
+            echo "== STAGE: build =="
+            docker build --build-arg PIP_INDEX_URL=https://pypi.tuna.tsinghua.edu.cn/simple \
+              -t banksys_sy_zjj:latest . \
+              || { echo "BUILD_FAIL: docker build 退出码 $?"; exit 1; }
+
+            echo "== STAGE: find-port =="
             # 主机端口固定 8888,被占用则在 8888-8895 区间自动回退
             port_in_use() {
               (ss -ltnH 2>/dev/null || netstat -ltn 2>/dev/null) | grep -q ":$1 " && return 0
@@ -41,18 +48,24 @@ jobs:
               return 1
             }
             PORT=""
-            for p in $(seq 8888 8895); do
+            for p in 8888 8889 8890 8891 8892 8893 8894 8895; do
               if ! port_in_use "$p"; then PORT="$p"; break; fi
             done
-            [ -z "$PORT" ] && { echo "预留端口区间 8888-8895 已全部占用,部署中止"; exit 1; }
-            echo ">> 部署到主机端口 $PORT"
+            echo "PORT_AFTER_LOOP=[$PORT]"
+            if [ -z "$PORT" ]; then
+              echo "PORT_FAIL: 预留端口区间 8888-8895 已全部占用,部署中止"
+              exit 1
+            fi
+            echo "== STAGE: run (port $PORT) =="
 
             # 幂等替换自身旧容器(不动他人容器)
             docker rm -f banksys_sy_zjj 2>/dev/null || true
-            docker run -d --name banksys_sy_zjj --restart unless-stopped -p ${PORT}:8888 banksys_sy_zjj:latest
+            docker run -d --name banksys_sy_zjj --restart unless-stopped -p "${PORT}:8888" banksys_sy_zjj:latest \
+              || { echo "RUN_FAIL: docker run 退出码 $?"; exit 1; }
             sleep 3
 
-            # 健康检查
-            curl -fsS "http://localhost:${PORT}/_stcore/health"
+            echo "== STAGE: health =="
+            curl -fsS "http://localhost:${PORT}/_stcore/health" \
+              || { echo "HEALTH_FAIL: 健康检查失败,退出码 $?"; exit 1; }
             echo ""
             echo ">> 部署成功:http://${{ secrets.SSH_HOST }}:${PORT}/"
