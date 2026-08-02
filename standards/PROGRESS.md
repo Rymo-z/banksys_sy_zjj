@@ -8,10 +8,10 @@
 
 ## 当前状态 (最后更新: 2026-08-02 · by Claude)
 
-- **阶段**:`开发中`(#8 已合并,CD 二次失败根因已定位,fix/7 修复中)
-- **上一步完成**:PR #8 合并后 CD 重跑,`set -x` 追踪定位根因——**端口检测误判**:`ss -ltnH | grep ':8888 '` 对所有端口(8888-8895)均匹配,导致区间被误判"全部占用"而中止。正在 `fix/7-cd-port-detection` 修复(精确检测 + 监听 dump + 放宽区间)。PR #9(离线训练,CI 全绿)仍 OPEN 待合并。
-- **下一步 (TODO 第一条)**:提交 fix/7 → PR → 人工合并 → CD 重跑验证端口与健康检查;随后合并 #9 → 开 PR3 双页 Web。
-- **阻塞项**:fix/7 与 #9 需人工合并(合并是人类的动作)。
+- **阶段**:`开发中`(CD 根因彻底定位;`fix/7-cd-port-rewrite` 待发 PR;已暂停,下午继续)
+- **上一步完成**:CD 二次重跑 + dump 确认**两大根因**——①**共享教学服务器**:8888–8896 已被其他同学 `banksys_*` 容器占用(真占用,非误判);②**ssh-action `script_stop` 包装器**:任何单条命令返回非零即中止,比 bash `set -e` 更严格,导致 `cmd | grep && return 0` 在 grep 不匹配时误中止脚本(此前的"静默退出")。修复:重写 `find_free_port`(全部用 `if` 条件包裹,零非零返回),区间放大到 8888–9999。PR #9(离线训练,CI 全绿)仍 OPEN 待合并。
+- **下一步 (TODO 第一条)**:合并 `fix/7-cd-port-rewrite` → CD 重跑 → 落到空闲端口 + 健康检查通过;随后合并 #9 → 开 PR3 双页 Web。
+- **阻塞项**:`fix/7-cd-port-rewrite` 与 #9 需人工合并(合并是人类的动作)。
 
 ---
 
@@ -52,7 +52,8 @@
 ## 已知坑 (GOTCHAS)
 
 - Streamlit 健康检查不是 `/health` 而是 `/_stcore/health`(CD 脚本与 docker HEALTHCHECK 均用它)。
-- **CD 端口检测坑(已定位)**:`ss -ltnH | grep -q ":8888 "` 对所有端口都匹配(服务器 `ss` 输出对整段端口均有内容),导致端口被误判"占用"而部署中止。解决:`ss -ltnH "sport = :PORT"` 精确匹配 + 监听 dump + 放宽预留区间。
+- **CD 端口坑(根因已定)**:①共享服务器 8888–8896 被其他同学 `banksys_*` 容器真实占用;②appleboy/ssh-action `script_stop` 包装器会对**任何返回非零的命令**中止脚本(比 bash `set -e` 更严格),`cmd | grep && return 0` 在 grep 不匹配时返回 1 即被中止(此前的"静默退出")。解决:`find_free_port` 全部用 `if` 条件包裹 + 大区间 8888–9999。
+- **GOTCHA 更正**:早前记录"`ss` 输出对所有端口误匹配"不准确——是端口被其他容器真实占用,非检测逻辑误判。
 - GitHub Actions 标注 Node.js 20 弃用警告(actions/checkout@v4 / setup-python@v5 被强制跑在 Node 24):不阻塞,但后续可升级 action 大版本(技术债)。
 - Windows 控制台中文输出偶发 `UnicodeEncodeError('gbk')`:避免打印非 ASCII 装饰符号,或设 `PYTHONIOENCODING=utf-8`(见 05 第 7 节)。
 - conda 建环境可能报 `CondaToSNonInteractiveError`:先对 main/r/msys2 三个渠道各执行 `conda tos accept`(见 05 第 6 节)。
