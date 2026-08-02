@@ -46,24 +46,38 @@ jobs:
             echo "--- running containers(docker) ---"
             docker ps --format '{{.Names}} | {{.Ports}}' | head -20 || true
 
-            # 精确检测:仅当端口确有监听或 docker 映射时才视为占用
-            port_in_use() {
-              docker ps --format "{{.Ports}}" | grep -q ":$1->" && return 0
-              if command -v ss >/dev/null 2>&1; then
-                ss -ltnH "sport = :$1" 2>/dev/null | grep -q . && return 0
-              elif command -v netstat >/dev/null 2>&1; then
-                netstat -ltn 2>/dev/null | awk '{print $4}' | grep -Eq "[:.]$1$" && return 0
-              fi
-              return 1
+            # 查找空闲端口:所有占用检测都用 if 条件包裹,
+            # 避免 ssh-action script_stop 对"命令返回非零"过度严格而误中止
+            find_free_port() {
+              occupied="$(docker ps --format '{{.Ports}}' 2>/dev/null || true)"
+              p=8888
+              while [ "$p" -le 9999 ]; do
+                if echo "$occupied" | grep -q ":$p->"; then
+                  p=$((p + 1))
+                  continue
+                fi
+                if command -v ss >/dev/null 2>&1; then
+                  if ss -ltnH "sport = :$p" 2>/dev/null | grep -q .; then
+                    p=$((p + 1))
+                    continue
+                  fi
+                elif command -v netstat >/dev/null 2>&1; then
+                  if netstat -ltn 2>/dev/null | awk '{print $4}' | grep -Eq "[:.]$p$"; then
+                    p=$((p + 1))
+                    continue
+                  fi
+                fi
+                echo "$p"
+                return 0
+              done
+              echo ""
+              return 0
             }
-            # 主机端口固定 8888,被占用则在 8888-8903 区间自动回退
-            PORT=""
-            for p in 8888 8889 8890 8891 8892 8893 8894 8895 8896 8897 8898 8899 8900 8901 8902 8903; do
-              if ! port_in_use "$p"; then PORT="$p"; break; fi
-            done
+            # 主机端口固定优先 8888,被占用则在 8888-9999 大区间自动回退
+            PORT="$(find_free_port)"
             echo "PORT_AFTER_LOOP=[$PORT]"
             if [ -z "$PORT" ]; then
-              echo "PORT_FAIL: 预留端口区间 8888-8903 已全部占用,请检查上方监听列表"
+              echo "PORT_FAIL: 预留端口区间 8888-9999 已全部占用,请检查上方监听列表"
               exit 1
             fi
             echo "== STAGE: run (port $PORT) =="
