@@ -1,0 +1,58 @@
+name: CD
+
+on:
+  push:
+    branches: [main]
+
+jobs:
+  deploy:
+    name: deploy via ssh
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Upload code to server
+        uses: appleboy/scp-action@v0.1.7
+        with:
+          host: ${{ secrets.SSH_HOST }}
+          username: ${{ secrets.SSH_USER }}
+          key: ${{ secrets.SSH_PRIVATE_KEY }}
+          source: "."
+          target: "/opt/banksys_sy_zjj"
+
+      - name: Build image and run container
+        uses: appleboy/ssh-action@v1.2.0
+        with:
+          host: ${{ secrets.SSH_HOST }}
+          username: ${{ secrets.SSH_USER }}
+          key: ${{ secrets.SSH_PRIVATE_KEY }}
+          script_stop: true
+          script: |
+            set -e
+            cd /opt/banksys_sy_zjj
+
+            # 构建镜像(国内服务器使用清华源加速)
+            docker build --build-arg PIP_INDEX_URL=https://pypi.tuna.tsinghua.edu.cn/simple -t banksys_sy_zjj:latest .
+
+            # 主机端口固定 8888,被占用则在 8888-8895 区间自动回退
+            port_in_use() {
+              (ss -ltnH 2>/dev/null || netstat -ltn 2>/dev/null) | grep -q ":$1 " && return 0
+              docker ps --format "{{.Ports}}" | grep -q ":$1->" && return 0
+              return 1
+            }
+            PORT=""
+            for p in $(seq 8888 8895); do
+              if ! port_in_use "$p"; then PORT="$p"; break; fi
+            done
+            [ -z "$PORT" ] && { echo "预留端口区间 8888-8895 已全部占用,部署中止"; exit 1; }
+            echo ">> 部署到主机端口 $PORT"
+
+            # 幂等替换自身旧容器(不动他人容器)
+            docker rm -f banksys_sy_zjj 2>/dev/null || true
+            docker run -d --name banksys_sy_zjj --restart unless-stopped -p ${PORT}:8888 banksys_sy_zjj:latest
+            sleep 3
+
+            # 健康检查
+            curl -fsS "http://localhost:${PORT}/_stcore/health"
+            echo ""
+            echo ">> 部署成功:http://${{ secrets.SSH_HOST }}:${PORT}/"
