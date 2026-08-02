@@ -19,12 +19,14 @@ conda create -y -n envproj python=3.11
 conda activate envproj
 pip install -r requirements.txt -r requirements-dev.txt -i https://pypi.tuna.tsinghua.edu.cn/simple
 
-# 2) 离线训练模型(产出 models/*.joblib)
-python -m banksys.train
+# 2) 离线训练模型(产出 models/*.joblib;src 布局需 PYTHONPATH=src)
+PYTHONPATH=src python -m banksys.train
 
-# 3) 启动 Web 应用(默认 8888 端口)
-streamlit run app.py --server.port 8888
+# 3) 启动 Web 应用(默认 8888 端口;Windows PowerShell 用 $env:PYTHONPATH="src")
+PYTHONPATH=src streamlit run app.py --server.port 8888
 ```
+
+> `src` 布局:运行前需设置 `PYTHONPATH=src`(Docker 镜像内已内置,本地开发需手动设置)。
 
 ## CI / CD
 
