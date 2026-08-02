@@ -17,6 +17,9 @@ RUN pip install --no-cache-dir --timeout 120 -i "${PIP_INDEX_URL}" -r requiremen
 
 COPY . .
 
+# 构建期训练模型(在线预测页需要 models/model.joblib;AUC 不达标则构建失败)
+RUN PYTHONPATH=/app/src python -m banksys.train --check-auc
+
 EXPOSE 8888
 
 HEALTHCHECK --interval=30s --timeout=5s --start-period=15s --retries=3 \

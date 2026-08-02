@@ -34,6 +34,9 @@ NUMERIC_COLUMNS = [
     "nr_employed",
 ]
 
+# 模型特征列顺序(预测时构造输入行必须与其一致)
+FEATURE_COLUMNS = CATEGORICAL_COLUMNS + NUMERIC_COLUMNS
+
 
 def load_train() -> pd.DataFrame:
     """加载训练数据(含 ``subscribe`` 标签)。"""
@@ -60,3 +63,8 @@ def missing_summary(df: pd.DataFrame) -> pd.DataFrame:
     unknown = df.select_dtypes(include="object").apply(lambda col: (col == "unknown").sum())
     unknown = unknown.reindex(missing.index).fillna(0).astype(int)
     return pd.DataFrame({"missing": missing, "unknown": unknown})
+
+
+def categorical_options(df: pd.DataFrame, column: str) -> list[str]:
+    """分类特征的全部取值(按出现频率降序),供点选输入使用。"""
+    return df[column].value_counts().index.tolist()
