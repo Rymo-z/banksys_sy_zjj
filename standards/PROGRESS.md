@@ -8,10 +8,10 @@
 
 ## 当前状态 (最后更新: 2026-08-02 · by Claude)
 
-- **阶段**:`开发中`(六步流程第⑥步 · PR1 已合并,CD 首次失败,fix PR 待合并)
-- **上一步完成**:PR #6 合并 main,首次 CD 失败(#7:dock build 成功但脚本静默退出 1);开 `fix/6-cd-deploy-exit1` 分支加 `set -x` + STAGE 标记 + 显式报错 + `workflow_dispatch`,建 **PR #8**(closes #7),CI 全绿。
-- **下一步 (TODO 第一条)**:人工合并 PR #8 → CD 自动重跑(带诊断)→ 读日志定位根因 → 修复后验证 8888 健康检查。
-- **阻塞项**:等人工合并 PR #8(合并是人类的动作)。
+- **阶段**:`开发中`(#8 已合并,CD 二次失败根因已定位,fix/7 修复中)
+- **上一步完成**:PR #8 合并后 CD 重跑,`set -x` 追踪定位根因——**端口检测误判**:`ss -ltnH | grep ':8888 '` 对所有端口(8888-8895)均匹配,导致区间被误判"全部占用"而中止。正在 `fix/7-cd-port-detection` 修复(精确检测 + 监听 dump + 放宽区间)。PR #9(离线训练,CI 全绿)仍 OPEN 待合并。
+- **下一步 (TODO 第一条)**:提交 fix/7 → PR → 人工合并 → CD 重跑验证端口与健康检查;随后合并 #9 → 开 PR3 双页 Web。
+- **阻塞项**:fix/7 与 #9 需人工合并(合并是人类的动作)。
 
 ---
 
@@ -29,8 +29,9 @@
 - [x] ③ PR1 模块三 · 最小应用:app.py(健康检查可用)
 - [x] ④ 本地 CI 自检:ruff 全过 + pytest 8 通过 / 覆盖率 100%
 - [x] ⑤ PR1:提交(3 commits)→ push → PR #6(closes #1)→ CI 全绿(run 30729523810)
-- [ ] ⑥ PR1:人工 Review → 合并 main → CD 部署 → 验证 8888 健康检查
-- [ ] PR2(#3 离线训练):features.py + train.py(含 `--check-auc`)并加入 CI 模型门禁,逐模块汇报
+- [x] ⑥ PR1:已合并 main;CD 部署待修(端口检测根因已定位)
+- [x] PR2(#3 离线训练):features/train/predict + 测试 + CI 模型门禁 完成;PR #9 待合并
+- [ ] fix/7:cd.yml 精确端口检测 + 监听 dump + 放宽区间(本分支)
 - [ ] PR3(#2/#4/#5 双页 Web):app.py 数据分析页 + 在线预测页 + 双页导航
 - [ ] 会话结束前更新本文件
 
@@ -51,7 +52,7 @@
 ## 已知坑 (GOTCHAS)
 
 - Streamlit 健康检查不是 `/health` 而是 `/_stcore/health`(CD 脚本与 docker HEALTHCHECK 均用它)。
-- **CD 故障(进行中)**:PR #6 合并后首次 CD,scp 上传 + 服务器 docker build 成功(镜像导出 DONE),但随后脚本在 `set -e` 下**静默退出 1**,日志中首个 post-build echo 都未出现。本地复现端口逻辑正常。根因待 `set -x` 追踪确认(疑:远端 shell 环境 / docker build 退出码 / 端口检测)。
+- **CD 端口检测坑(已定位)**:`ss -ltnH | grep -q ":8888 "` 对所有端口都匹配(服务器 `ss` 输出对整段端口均有内容),导致端口被误判"占用"而部署中止。解决:`ss -ltnH "sport = :PORT"` 精确匹配 + 监听 dump + 放宽预留区间。
 - GitHub Actions 标注 Node.js 20 弃用警告(actions/checkout@v4 / setup-python@v5 被强制跑在 Node 24):不阻塞,但后续可升级 action 大版本(技术债)。
 - Windows 控制台中文输出偶发 `UnicodeEncodeError('gbk')`:避免打印非 ASCII 装饰符号,或设 `PYTHONIOENCODING=utf-8`(见 05 第 7 节)。
 - conda 建环境可能报 `CondaToSNonInteractiveError`:先对 main/r/msys2 三个渠道各执行 `conda tos accept`(见 05 第 6 节)。
@@ -66,8 +67,9 @@
 - [x] ③ PR1 工程骨架 + CI/CD + 最小应用完成
 - [x] ④ 本地 CI 自检全绿(ruff + pytest 覆盖率 100%)
 - [x] ⑤ PR1 已发(#6),CI 通过(格式/lint/测试/覆盖率 + docker build)
-- [ ] ⑥ PR1 合并 main,CD 部署成功,8888 端口可访问
-- [ ] PR2(#3)训练/评估模块完成
+- [x] ⑥ PR1 已合并 main(#8 CD 诊断修复也已合并)
+- [ ] ⑥ CD 部署成功(端口检测修复后,8888 可访问)
+- [x] PR2(#3)训练/评估模块完成(PR #9,CI 全绿,待合并)
 - [ ] PR3(#2/#4/#5)双页应用完成
 
 > 反臃肿:里程碑超过 15 条时,把更早内容合并成一行摘要,保持本文件可快速阅读。

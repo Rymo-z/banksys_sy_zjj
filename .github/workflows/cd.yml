@@ -41,19 +41,29 @@ jobs:
               || { echo "BUILD_FAIL: docker build 退出码 $?"; exit 1; }
 
             echo "== STAGE: find-port =="
-            # 主机端口固定 8888,被占用则在 8888-8895 区间自动回退
+            echo "--- listening(ss, first 30) ---"
+            ss -ltnH 2>/dev/null | head -30 || netstat -ltn 2>/dev/null | head -30 || true
+            echo "--- running containers(docker) ---"
+            docker ps --format '{{.Names}} | {{.Ports}}' | head -20 || true
+
+            # 精确检测:仅当端口确有监听或 docker 映射时才视为占用
             port_in_use() {
-              (ss -ltnH 2>/dev/null || netstat -ltn 2>/dev/null) | grep -q ":$1 " && return 0
               docker ps --format "{{.Ports}}" | grep -q ":$1->" && return 0
+              if command -v ss >/dev/null 2>&1; then
+                ss -ltnH "sport = :$1" 2>/dev/null | grep -q . && return 0
+              elif command -v netstat >/dev/null 2>&1; then
+                netstat -ltn 2>/dev/null | awk '{print $4}' | grep -Eq "[:.]$1$" && return 0
+              fi
               return 1
             }
+            # 主机端口固定 8888,被占用则在 8888-8903 区间自动回退
             PORT=""
-            for p in 8888 8889 8890 8891 8892 8893 8894 8895; do
+            for p in 8888 8889 8890 8891 8892 8893 8894 8895 8896 8897 8898 8899 8900 8901 8902 8903; do
               if ! port_in_use "$p"; then PORT="$p"; break; fi
             done
             echo "PORT_AFTER_LOOP=[$PORT]"
             if [ -z "$PORT" ]; then
-              echo "PORT_FAIL: 预留端口区间 8888-8895 已全部占用,部署中止"
+              echo "PORT_FAIL: 预留端口区间 8888-8903 已全部占用,请检查上方监听列表"
               exit 1
             fi
             echo "== STAGE: run (port $PORT) =="
