@@ -8,10 +8,10 @@
 
 ## 当前状态 (最后更新: 2026-08-02 · by Claude)
 
-- **阶段**:`开发中`(六步流程第⑤步完成 · PR1 已发,CI 全绿,等人工 Review + 合并)
-- **上一步完成**:PR1 三个模块开发 + 本地自检全绿;3 commits 提交并 push `feature/1-ci-cd-scaffold`;创建 **PR #6**(closes #1);CI 全绿(ruff/pytest 覆盖率 100% + docker build 通过)。
-- **下一步 (TODO 第一条)**:人工 Review PR #6 → 由人合并 main → CD 自动部署 → 验证 8888 健康检查(✋确认门6)。
-- **阻塞项**:等人工 Review 与合并(合并是人类的动作,AI 不代按)。
+- **阶段**:`开发中`(六步流程第⑥步 · PR1 已合并,CD 首次失败,fix PR 待合并)
+- **上一步完成**:PR #6 合并 main,首次 CD 失败(#7:dock build 成功但脚本静默退出 1);开 `fix/6-cd-deploy-exit1` 分支加 `set -x` + STAGE 标记 + 显式报错 + `workflow_dispatch`,建 **PR #8**(closes #7),CI 全绿。
+- **下一步 (TODO 第一条)**:人工合并 PR #8 → CD 自动重跑(带诊断)→ 读日志定位根因 → 修复后验证 8888 健康检查。
+- **阻塞项**:等人工合并 PR #8(合并是人类的动作)。
 
 ---
 
