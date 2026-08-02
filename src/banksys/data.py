@@ -34,6 +34,9 @@ NUMERIC_COLUMNS = [
     "nr_employed",
 ]
 
+# 模型特征列顺序(预测时构造输入行必须与其一致)
+FEATURE_COLUMNS = CATEGORICAL_COLUMNS + NUMERIC_COLUMNS
+
 
 def load_train() -> pd.DataFrame:
     """加载训练数据(含 ``subscribe`` 标签)。"""

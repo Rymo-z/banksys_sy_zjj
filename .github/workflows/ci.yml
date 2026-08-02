@@ -30,6 +30,9 @@ jobs:
       - name: Test with coverage
         run: pytest --cov=banksys --cov-fail-under=80
 
+      - name: Model gate (train + AUC)
+        run: PYTHONPATH=src python -m banksys.train --check-auc
+
   docker-build:
     name: docker build
     runs-on: ubuntu-latest

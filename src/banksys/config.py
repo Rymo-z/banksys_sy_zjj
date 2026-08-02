@@ -9,7 +9,6 @@ MODELS_DIR = PROJECT_ROOT / "models"
 TRAIN_PATH = DATA_DIR / "train.csv"
 TEST_PATH = DATA_DIR / "test.csv"
 MODEL_PATH = MODELS_DIR / "model.joblib"
-PREPROCESSOR_PATH = MODELS_DIR / "preprocessor.joblib"
 
 # ---- 数据集语义 ----
 TARGET_COL = "subscribe"  # 目标列:是否认购定期存款
