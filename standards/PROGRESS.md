@@ -8,10 +8,10 @@
 
 ## 当前状态 (最后更新: 2026-08-02 · by Claude)
 
-- **阶段**:`初始化`
-- **上一步完成**:读取全部 standards,考察 `data/train.csv`(22,500 行,含 `subscribe` 标签)与 `test.csv`(7,500 行,无标签);填写 `00-project-context.md`、`01-requirements.md`、本 `PROGRESS.md` 首版。
-- **下一步 (TODO 第一条)**:等用户确认 00/01/PROGRESS → 进入六步流程第①步:建仓 + 配 Secrets。
-- **阻塞项**:无;待用户确认后,建仓完成需用户配置 SSH 三件套 Secrets,否则 CD 必失败。
+- **阶段**:`开发中`(六步流程第④步完成 · PR1 开发与本地自检全绿,准备发 PR)
+- **上一步完成**:PR1(US-1)三个模块开发完成——① 工程骨架(src/banksys config/data + requirements + pyproject + 数据入库 + 首轮测试);② CI/CD(ci.yml/cd.yml/Dockerfile/.dockerignore);③ 最小 streamlit 应用 app.py。本地自检:`ruff format --check`/`ruff check` 通过,`pytest --cov=banksys --cov-fail-under=80` 8 通过、覆盖率 100%。依赖已装入 conda 环境 `envproj`(Python 3.11)。
+- **下一步 (TODO 第一条)**:提交(按模块拆 3 个 commit)→ push feature/1-ci-cd-scaffold → `gh pr create`(closes #1)→ 报 PR 链接与 CI 状态。
+- **阻塞项**:无(等确认门5 → 人工审核合并)。
 
 ---
 
@@ -21,15 +21,17 @@
 - [x] 填写 `standards/00-project-context.md`(技术栈/目录/质量门槛/部署取值)
 - [x] 填写 `standards/01-requirements.md`(US-1~US-5 用户故事 + 验收标准)
 - [x] 初始化本 `PROGRESS.md` 第一批 TODO
-- [ ] ⏸ **人工确认 00/01/PROGRESS**(正在此处,等人确认后才开始写代码)
-- [ ] ① 建仓 + 配 Secrets:用 `gh` 建公开仓库 `banksys_sy_zjj`;main 只放最小引导提交 → **提示用户配置 `SSH_PRIVATE_KEY`/`SSH_HOST`/`SSH_USER`** 并核对
-- [ ] ② 从 `main` 开 feature 分支(如 `feature/2-data-analysis`),严禁直接改 main
-- [ ] ③ 模块一 · 工程骨架 + 数据层:config + data.py(加载/清洗)+ 测试,更新 PROGRESS 并汇报
-- [ ] ③ 模块二 · 特征工程 + 训练:features.py + train.py(评估 + 导出 joblib + `--check-auc`)+ 测试,汇报
-- [ ] ③ 模块三 · 预测 + Web:predict.py + app.py(数据分析页 + 在线预测页)+ 测试,汇报
-- [ ] ④ 本地 CI 自检(AI 执行):`ruff format --check .` + `ruff check .` + `pytest --cov --cov-fail-under=80` + 模型门禁;本地不强制 docker
-- [ ] ⑤ push feature 分支 + `gh pr create`,CI 在 PR 复检(含 `docker build`);报 PR 链接与 CI 状态
-- [ ] ⑥ 人工 Review →(人)合并 main → CD 自动部署 → 验证 8888 端口 + 健康检查;报落地端口与访问地址
+- [x] ⏸ 人工确认 00/01/PROGRESS 完成
+- [x] ① 建仓 + 配 Secrets:公开仓库已建,Secrets 三件套已核对
+- [x] ② 从 `main` 开 feature 分支:`feature/1-ci-cd-scaffold`(#1)
+- [x] ③ PR1 模块一 · 工程骨架:src/banksys(config/data)+ requirements + pyproject + 数据入库 + 首轮测试
+- [x] ③ PR1 模块二 · CI/CD:ci.yml / cd.yml / Dockerfile / .dockerignore
+- [x] ③ PR1 模块三 · 最小应用:app.py(健康检查可用)
+- [x] ④ 本地 CI 自检:ruff 全过 + pytest 8 通过 / 覆盖率 100%
+- [ ] ⑤ PR1:提交(3 commits)→ push → gh pr create(closes #1)→ 报 PR 链接与 CI 状态
+- [ ] ⑥ PR1:人工 Review → 合并 main → CD 部署 → 验证 8888 健康检查
+- [ ] PR2(#3 离线训练):features.py + train.py(含 `--check-auc`)并加入 CI 模型门禁,逐模块汇报
+- [ ] PR3(#2/#4/#5 双页 Web):app.py 数据分析页 + 在线预测页 + 双页导航
 - [ ] 会话结束前更新本文件
 
 ---
@@ -57,13 +59,13 @@
 ## 里程碑 (DONE)
 
 - [x] standards 模板已就位,00/01/PROGRESS 首版已填写(2026-08-02)
-- [ ] ① 建仓 + Secrets 配置完成
-- [ ] ② 首条 feature 分支已开
-- [ ] ③ 数据分析模块完成
-- [ ] ③ 训练/预测模块完成
-- [ ] ③ Streamlit 双页应用完成
-- [ ] ④ 本地 CI 自检全绿
-- [ ] ⑤ PR 已发,CI 通过
-- [ ] ⑥ 合并 main,CD 部署成功,8888 端口可访问
+- [x] ① 建仓 + Secrets 配置完成(https://github.com/Rymo-z/banksys_sy_zjj)
+- [x] ② 首条 feature 分支已开(feature/1-ci-cd-scaffold)
+- [x] ③ PR1 工程骨架 + CI/CD + 最小应用完成
+- [x] ④ 本地 CI 自检全绿(ruff + pytest 覆盖率 100%)
+- [ ] ⑤ PR1 已发,CI 通过
+- [ ] ⑥ PR1 合并 main,CD 部署成功,8888 端口可访问
+- [ ] PR2(#3)训练/评估模块完成
+- [ ] PR3(#2/#4/#5)双页应用完成
 
 > 反臃肿:里程碑超过 15 条时,把更早内容合并成一行摘要,保持本文件可快速阅读。
