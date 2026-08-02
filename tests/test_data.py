@@ -40,3 +40,10 @@ def test_missing_summary_detects_unknown() -> None:
     assert list(summary.columns) == ["missing", "unknown"]
     # default 列含显式 'unknown' 值
     assert summary.loc["default", "unknown"] > 0
+
+
+def test_categorical_options_returns_unique_sorted_values() -> None:
+    df = data.load_train()
+    jobs = data.categorical_options(df, "job")
+    assert set(jobs) == set(df["job"].unique())
+    assert jobs[0] == df["job"].value_counts().idxmax()

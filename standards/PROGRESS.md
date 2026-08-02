@@ -8,10 +8,10 @@
 
 ## 当前状态 (最后更新: 2026-08-02 · by Claude)
 
-- **阶段**:`开发中`(PR2 #3 离线训练完成,本地自检全绿,准备发 PR)
-- **上一步完成**:PR2 开发——`features.py`(预处理管道,unknown 忽略)、`train.py`(训练/评估/导出/`--check-auc`)、`predict.py`(加载/单条预测);18 个测试全过、覆盖率 98.15%;真实训练 AUC **0.8953** ≥ 门禁 0.70,产出 `models/model.joblib`(62MB,gitignore)。CI 加入模型门禁步骤。注:PR #8(CD 诊断修复)仍待人工合并。
-- **下一步 (TODO 第一条)**:提交 PR2 → push `feature/3-model-training` → `gh pr create`(closes #3)→ 报 PR 链接与 CI;随后 PR3 双页 Web。
-- **阻塞项**:PR2 需人工合并;PR #8(CD 修复)待合并以重跑 CD。
+- **阶段**:`开发中`(PR3 双页 Web 完成,本地自检全绿,准备发 PR)
+- **上一步完成**:PR3 开发——app.py 双页(数据分析 + 在线预测,侧边栏导航)、Dockerfile 构建期训练内置模型、data.categorical_options + AppTest;20 个测试全过、覆盖率 98.18%;本地端到端验证预测流程 + 健康端点 HTTP 200 "ok"。注:PR #11(端口修复)与 #9(离线训练)仍待人工合并。
+- **下一步 (TODO 第一条)**:提交 PR3 → push `feature/2-4-5-web-app` → gh pr create(closes #2/#4/#5);随后等合并 #11/#9/PR3 → CD 部署闭环。
+- **阻塞项**:#11、#9、PR3 需人工合并(合并是人类的动作)。
 
 ---
 
@@ -31,8 +31,10 @@
 - [ ] ⑤ PR1:提交(3 commits)→ push → gh pr create(closes #1)→ 报 PR 链接与 CI 状态
 - [ ] ⑥ PR1:人工 Review → 合并 main → CD 部署 → 验证 8888 健康检查
 - [x] PR2(#3 离线训练):features.py + train.py(含 `--check-auc`)+ predict.py + 测试(18 个/98.15%)+ CI 模型门禁
-- [ ] PR2:提交 → push feature/3-model-training → gh pr create(closes #3)→ 报 PR 链接与 CI
-- [ ] PR3(#2/#4/#5 双页 Web):app.py 数据分析页 + 在线预测页 + 双页导航;Dockerfile 构建期训练内置模型
+- [x] PR2:PR #9 已发(closes #3),CI 全绿;待合并
+- [x] PR3(#2/#4/#5):app.py 双页 + Dockerfile 构建期训练 + 测试(20 个/98.18%)
+- [ ] PR3:提交 → push feature/2-4-5-web-app → gh pr create(closes #2/#4/#5)
+- [ ] 合并 #11(端口修复)→ CD 重跑验证;合并 #9、PR3 → 双页可访问
 - [ ] 会话结束前更新本文件
 
 ---
@@ -47,6 +49,7 @@
 | 2026-08-02 | 公开教学数据 `data/` 进 Git;`models/`、`*.joblib` 不进 Git | 05 标准:公开教学数据可入库;模型可再训练,产物免版本管理 |
 | 2026-08-02 | 健康检查用 Streamlit 内建端点 `/_stcore/health` | Streamlit 无默认 `/health`,该端点返回 `ok` 即可复用为部署健康检查 |
 | 2026-08-02 | 分类器用 RandomForestClassifier(200 棵,固定种子),**保留 `duration` 特征** | 表格型数据稳健、免调参,AUC 0.8953 达标;`duration` 是最强预测特征(有"事后已知"泄漏争议),贴合"通话后评估"场景;如需事前预测可后续删列 |
+| 2026-08-02 | Docker 镜像**构建期训练模型**(`RUN python -m banksys.train --check-auc`) | 部署镜像自包含模型,预测页开箱即用;AUC 不达标构建失败,兼作门禁 |
 
 ---
 

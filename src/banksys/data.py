@@ -63,3 +63,8 @@ def missing_summary(df: pd.DataFrame) -> pd.DataFrame:
     unknown = df.select_dtypes(include="object").apply(lambda col: (col == "unknown").sum())
     unknown = unknown.reindex(missing.index).fillna(0).astype(int)
     return pd.DataFrame({"missing": missing, "unknown": unknown})
+
+
+def categorical_options(df: pd.DataFrame, column: str) -> list[str]:
+    """分类特征的全部取值(按出现频率降序),供点选输入使用。"""
+    return df[column].value_counts().index.tolist()
