@@ -1,0 +1,26 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.env
+.pytest_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# 模型产物(不进 Git,可再训练)
+models/
+*.joblib
+
+# Streamlit 本地密钥(如有)
+.streamlit/secrets.toml
+
+# 系统/编辑器
+.DS_Store
+.idea/
+.vscode/
+
+# 本地工具专属配置(不共享)
+.claude/settings.local.json
