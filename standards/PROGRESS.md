@@ -8,10 +8,10 @@
 
 ## 当前状态 (最后更新: 2026-08-02 · by Claude)
 
-- **阶段**:`开发中`(PR3 双页 Web 完成,本地自检全绿,准备发 PR)
-- **上一步完成**:PR3 开发——app.py 双页(数据分析 + 在线预测,侧边栏导航)、Dockerfile 构建期训练内置模型、data.categorical_options + AppTest;20 个测试全过、覆盖率 98.18%;本地端到端验证预测流程 + 健康端点 HTTP 200 "ok"。注:PR #11(端口修复)与 #9(离线训练)仍待人工合并。
-- **下一步 (TODO 第一条)**:提交 PR3 → push `feature/2-4-5-web-app` → gh pr create(closes #2/#4/#5);随后等合并 #11/#9/PR3 → CD 部署闭环。
-- **阻塞项**:#11、#9、PR3 需人工合并(合并是人类的动作)。
+- **阶段**:`开发中`(PR3 完成,PR #12 已发;正合并 fix/7 解决栈式分支冲突)
+- **上一步完成**:PR3 开发——app.py 双页(数据分析 + 在线预测)+ Dockerfile 构建期训练 + 测试(20 个/98.18%),端到端验证健康端点 HTTP 200。**PR #12 创建后 `mergeable_state=dirty`**:栈式分支基于 #9(切自旧 main)带旧 cd.yml,与 main 冲突导致 CI 不触发;正在合入 fix/7 分支(含最新 cd.yml 端口修复)解决。**PR #11、#9 仍待人工合并**。
+- **下一步 (TODO 第一条)**:解决 PROGRESS 冲突 → push PR #12 → CI 应触发;建议合并顺序 **#11 → #9 → #12**。
+- **阻塞项**:#11、#9、#12 需人工合并(合并是人类的动作)。
 
 ---
 
@@ -28,13 +28,12 @@
 - [x] ③ PR1 模块二 · CI/CD:ci.yml / cd.yml / Dockerfile / .dockerignore
 - [x] ③ PR1 模块三 · 最小应用:app.py(健康检查可用)
 - [x] ④ 本地 CI 自检:ruff 全过 + pytest 8 通过 / 覆盖率 100%
-- [ ] ⑤ PR1:提交(3 commits)→ push → gh pr create(closes #1)→ 报 PR 链接与 CI 状态
-- [ ] ⑥ PR1:人工 Review → 合并 main → CD 部署 → 验证 8888 健康检查
-- [x] PR2(#3 离线训练):features.py + train.py(含 `--check-auc`)+ predict.py + 测试(18 个/98.15%)+ CI 模型门禁
-- [x] PR2:PR #9 已发(closes #3),CI 全绿;待合并
-- [x] PR3(#2/#4/#5):app.py 双页 + Dockerfile 构建期训练 + 测试(20 个/98.18%)
-- [ ] PR3:提交 → push feature/2-4-5-web-app → gh pr create(closes #2/#4/#5)
-- [ ] 合并 #11(端口修复)→ CD 重跑验证;合并 #9、PR3 → 双页可访问
+- [x] ⑤ PR1:提交(3 commits)→ push → PR #6(closes #1)→ CI 全绿(run 30729523810)
+- [x] ⑥ PR1:已合并 main
+- [x] PR2(#3 离线训练):features/train/predict + 测试 + CI 模型门禁 完成;PR #9 待合并
+- [x] fix/7:cd.yml 端口修复(find_free_port + 大区间 8888-9999);PR #11 已发待合并
+- [x] PR3(#2/#4/#5):app.py 双页 + Dockerfile 构建期训练 + 测试(20 个/98.18%);PR #12 已发待合并
+- [ ] 合并 #11 → CD 重跑验证端口与健康检查;合并 #9、#12 → 双页可访问
 - [ ] 会话结束前更新本文件
 
 ---
@@ -56,6 +55,9 @@
 ## 已知坑 (GOTCHAS)
 
 - Streamlit 健康检查不是 `/health` 而是 `/_stcore/health`(CD 脚本与 docker HEALTHCHECK 均用它)。
+- **CD 端口坑(根因已定)**:①共享服务器 8888–8896 被其他同学 `banksys_*` 容器真实占用;②appleboy/ssh-action `script_stop` 包装器会对**任何返回非零的命令**中止脚本(比 bash `set -e` 更严格),`cmd | grep && return 0` 在 grep 不匹配时返回 1 即被中止(此前的"静默退出")。解决:`find_free_port` 全部用 `if` 条件包裹 + 大区间 8888–9999。
+- **GOTCHA 更正**:早前记录"`ss` 输出对所有端口误匹配"不准确——是端口被其他容器真实占用,非检测逻辑误判。
+- GitHub Actions 标注 Node.js 20 弃用警告(actions/checkout@v4 / setup-python@v5 被强制跑在 Node 24):不阻塞,但后续可升级 action 大版本(技术债)。
 - Windows 控制台中文输出偶发 `UnicodeEncodeError('gbk')`:避免打印非 ASCII 装饰符号,或设 `PYTHONIOENCODING=utf-8`(见 05 第 7 节)。
 - conda 建环境可能报 `CondaToSNonInteractiveError`:先对 main/r/msys2 三个渠道各执行 `conda tos accept`(见 05 第 6 节)。
 
@@ -68,9 +70,10 @@
 - [x] ② 首条 feature 分支已开(feature/1-ci-cd-scaffold)
 - [x] ③ PR1 工程骨架 + CI/CD + 最小应用完成
 - [x] ④ 本地 CI 自检全绿(ruff + pytest 覆盖率 100%)
-- [ ] ⑤ PR1 已发,CI 通过
-- [ ] ⑥ PR1 合并 main,CD 部署成功,8888 端口可访问
-- [ ] PR2(#3)训练/评估模块完成
+- [x] ⑤ PR1 已发(#6),CI 通过(格式/lint/测试/覆盖率 + docker build)
+- [x] ⑥ PR1 已合并 main(#8 CD 诊断修复也已合并)
+- [ ] ⑥ CD 部署成功(端口检测修复后,8888 可访问)
+- [x] PR2(#3)训练/评估模块完成(PR #9,CI 全绿,待合并)
 - [ ] PR3(#2/#4/#5)双页应用完成
 
 > 反臃肿:里程碑超过 15 条时,把更早内容合并成一行摘要,保持本文件可快速阅读。
